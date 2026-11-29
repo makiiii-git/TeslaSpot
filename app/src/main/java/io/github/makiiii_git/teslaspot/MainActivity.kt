@@ -62,7 +62,7 @@ class MainActivity : Activity() {
     private lateinit var a11yButton: Button
     private lateinit var notifyButton: Button
     private lateinit var enabledSwitch: Switch
-    private lateinit var offOnDisconnectSwitch: Switch
+    private lateinit var offDelayButton: Button
     private lateinit var onDemandSwitch: Switch
     private lateinit var onDemandText: TextView
     private lateinit var labelEdit: EditText
@@ -145,16 +145,13 @@ class MainActivity : Activity() {
         }
         column.addView(enabledSwitch)
 
-        offOnDisconnectSwitch = Switch(this).apply {
-            text = "車から切断したら OFF にする"
-            textSize = 16f
-            setPadding(0, dp(4), 0, 0)
-            setOnCheckedChangeListener { _, checked -> prefs.turnOffOnDisconnect = checked }
-        }
-        column.addView(offOnDisconnectSwitch)
+        offDelayButton = button("") { chooseOffDelay() }
+        column.addView(offDelayButton)
         column.addView(TextView(this).apply {
-            text = "ロックが解除されているときだけ動きます。ロック中に切断したときは、" +
-                "つながっている機器が無くなったときの Android の自動 OFF に任せます。"
+            text = "時間になる前に車とまたつながったら取り消します。" +
+                "その時間にロックが解除されているときだけ動きます。ロック中だったときは、" +
+                "つながっている機器が無くなったときの Android の自動 OFF に任せます（Pixel は約 10 分）。" +
+                "スマホが休んでいると、数分遅れることがあります。"
             textSize = 13f
             setPadding(0, 0, 0, dp(12))
         })
@@ -263,7 +260,7 @@ class MainActivity : Activity() {
         a11yButton.visibility = if (a11y || onDemand) View.GONE else View.VISIBLE
         notifyButton.visibility = if (notify) View.GONE else View.VISIBLE
         enabledSwitch.isChecked = prefs.enabled
-        offOnDisconnectSwitch.isChecked = prefs.turnOffOnDisconnect
+        offDelayButton.text = "車から切断した後の OFF: ${Prefs.describeOffDelay(prefs.turnOffDelayMin)}"
         onDemandSwitch.isEnabled = canControl
         onDemandSwitch.isChecked = onDemand
         onDemandText.text = when {
@@ -437,6 +434,7 @@ class MainActivity : Activity() {
         }
         if (id >= 0) runCatching { cdm.disassociate(id) }
         prefs.clearCar()
+        TurnOffTimer.cancel(this)
         prefs.log("車の登録を解除しました")
         Notifier.cancel(this)
         refresh()
@@ -495,6 +493,26 @@ class MainActivity : Activity() {
         if (!Coordinator.request(this, turnOn = true, manual = true)) {
             toast("先にユーザー補助を ON にしてください")
         }
+    }
+
+    private fun chooseOffDelay() {
+        val choices = Prefs.OFF_DELAY_CHOICES
+        val labels = choices.map(Prefs::describeOffDelay).toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("車から切断した後、アクセス ポイントを")
+            .setSingleChoiceItems(labels, choices.indexOf(prefs.turnOffDelayMin)) { dialog, which ->
+                val min = choices[which]
+                if (min != prefs.turnOffDelayMin) {
+                    prefs.turnOffDelayMin = min
+                    // 選び直したら、前の設定で入れた予約は取り消す
+                    if (TurnOffTimer.cancel(this)) prefs.log("OFF にする予約を取り消しました")
+                    prefs.log("切断した後の OFF: ${Prefs.describeOffDelay(min)}")
+                }
+                dialog.dismiss()
+                refresh()
+            }
+            .setNegativeButton("キャンセル", null)
+            .show()
     }
 
     private fun onOnDemandChanged(checked: Boolean) {

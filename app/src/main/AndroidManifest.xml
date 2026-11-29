@@ -49,6 +49,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- 車から切断して、設定した時間がたったら OFF にする（アプリ内のアラームだけ受け取る） -->
+        <receiver
+            android:name=".TurnOffTimer$Receiver"
+            android:exported="false" />
+
         <!-- 車の接続・切断を受け取る。接続中はシステムがバインドし続ける -->
         <service
             android:name=".TeslaPresenceService"

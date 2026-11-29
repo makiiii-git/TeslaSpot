@@ -27,10 +27,23 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("enabled", true)
         set(v) = sp.edit().putBoolean("enabled", v).apply()
 
-    /** 車から切断したとき、ロック解除中なら OFF にするか（初期値は OFF）。 */
-    var turnOffOnDisconnect: Boolean
-        get() = sp.getBoolean("turn_off_on_disconnect", false)
-        set(v) = sp.edit().putBoolean("turn_off_on_disconnect", v).apply()
+    /**
+     * 車から切断した後、何分たったら OFF にするか。
+     * [OFF_NEVER] は OFF にしない（初期値）、0 はすぐ。
+     * v0.5.0 までの「車から切断したら OFF にする」（ON/OFF）が ON なら「すぐ」として引き継ぐ。
+     */
+    var turnOffDelayMin: Int
+        get() = when {
+            sp.contains("turn_off_delay_min") -> sp.getInt("turn_off_delay_min", OFF_NEVER)
+            sp.getBoolean("turn_off_on_disconnect", false) -> 0
+            else -> OFF_NEVER
+        }
+        set(v) = sp.edit().putInt("turn_off_delay_min", v).remove("turn_off_on_disconnect").apply()
+
+    /** 切断後に OFF にする予約が入っているか（再接続で取り消したことをログに出すため）。 */
+    var turnOffScheduled: Boolean
+        get() = sp.getBoolean("turn_off_scheduled", false)
+        set(v) = sp.edit().putBoolean("turn_off_scheduled", v).apply()
 
     /**
      * ユーザー補助を必要なときだけ ON にするか（adb で許可したときだけ効く）。
@@ -82,7 +95,19 @@ class Prefs(context: Context) {
             .apply()
     }
 
-    private companion object {
-        const val MAX_LOG_LINES = 40
+    companion object {
+        private const val MAX_LOG_LINES = 40
+
+        /** [turnOffDelayMin]: OFF にしない。 */
+        const val OFF_NEVER = -1
+
+        /** [turnOffDelayMin] で選べる値。 */
+        val OFF_DELAY_CHOICES = listOf(OFF_NEVER, 0, 1, 3, 5, 10)
+
+        fun describeOffDelay(min: Int): String = when (min) {
+            OFF_NEVER -> "OFF にしない"
+            0 -> "すぐ"
+            else -> "$min 分後"
+        }
     }
 }

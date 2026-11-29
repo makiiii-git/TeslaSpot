@@ -19,5 +19,7 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         prefs.carPresent = false
         prefs.doneThisConnection = false
+        // 再起動でアラームは消えるので、予約の記録も消す
+        prefs.turnOffScheduled = false
     }
 }

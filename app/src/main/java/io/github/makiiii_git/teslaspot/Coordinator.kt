@@ -46,6 +46,7 @@ object Coordinator {
         // 時間が空いていれば、切断の知らせを取りこぼしただけとみなして新しい接続として扱う
         prefs.connectedAt = now
         prefs.carPresent = true
+        if (TurnOffTimer.cancel(context)) prefs.log("再接続したので、OFF にする予約を取り消しました")
         prefs.doneThisConnection = false
         prefs.log("車に接続しました（$source）")
         tryRun(context, "接続")
@@ -59,17 +60,28 @@ object Coordinator {
         prefs.log("車から切断しました（$source）")
         UnlockWatcher.stop(context)
         Notifier.cancel(context)
-        if (prefs.enabled && prefs.turnOffOnDisconnect) turnOffAfterDisconnect(context)
+        TurnOffTimer.cancel(context)
+        if (!prefs.enabled) return
+        when (val delay = prefs.turnOffDelayMin) {
+            Prefs.OFF_NEVER -> Unit
+            0 -> turnOffAfterDisconnect(context)
+            else -> {
+                TurnOffTimer.schedule(context, delay)
+                prefs.log("$delay 分後に OFF にします（車とまたつながったら取り消します）")
+            }
+        }
     }
 
     /**
-     * 切断したときに OFF にする（設定で ON のときだけ）。
+     * 切断後に OFF にする（すぐ、または TurnOffTimer の予約の時間になったとき）。
      * ロック中はスイッチを押せないので何もしない。その場合は、つながっている機器が
      * 無くなったときの Android の自動 OFF に任せる。
      */
-    private fun turnOffAfterDisconnect(context: Context) {
+    fun turnOffAfterDisconnect(context: Context) {
         val prefs = Prefs(context)
         when {
+            // すでに Android の自動 OFF などで切れていれば、設定画面を開かない
+            HotspotState.isOff(context) == true -> prefs.log("アクセス ポイントはすでに OFF でした")
             !canOperate(context) -> prefs.log("ユーザー補助が OFF のため、OFF にできません")
             isLocked(context) -> prefs.log("ロック中のため、Android の自動 OFF に任せます")
             else -> request(context, turnOn = false, manual = false)
