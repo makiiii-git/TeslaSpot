@@ -140,13 +140,20 @@ PC から **1 回だけ** adb で許可します（Android SDK の platform-tool
 - Google Play のポリシーでは、障がいのある人を支援する目的以外でユーザー補助 API を使うアプリは厳しく審査されます。設定の自動操作は認められない可能性が高いです。
 - 違反と判定されると、同じデベロッパー アカウントの他のアプリにも影響することがあります。
 
+## Google Play 版（準備中）
+
+同じコードから、Google Play 向けの「ツナグルマ」も作っています（コードは `src/play`、掲載の手順は [docs/play](docs/play/README.md)）。
+TeslaSpot（GitHub 版）は、これからも無料で、いまの機能のまま不具合の修正だけを行います。
+
+別のアプリとして扱われるので、両方を入れないでください。同じ車に 2 つとも反応します。
+
 ## ビルド
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleGithubDebug
 ```
 
-`app/build/outputs/apk/debug/app-debug.apk` ができます。
+`app/build/outputs/apk/github/debug/app-github-debug.apk` ができます。
 
 ## リリースのしかた
 
@@ -178,3 +185,5 @@ git tag v0.1.0 && git push origin v0.1.0
 ```
 
 GitHub Actions が署名済み APK をビルドし、Releases に添付します。
+
+`versionName` と `versionCode` は版ごとに分かれています。上げるのは `create("github")` の中の値です。

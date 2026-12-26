@@ -1,6 +1,7 @@
 name: リリース
 
-# v で始まるタグを push すると、署名済み APK をビルドして GitHub Releases に添付する。
+# v で始まるタグを push すると、GitHub 版（TeslaSpot）の署名済み APK をビルドして GitHub Releases に添付する。
+# Google Play 版（ツナグルマ）はここでは作らない。手順は docs/play/README.md。
 #
 #   git tag v0.1.0 && git push origin v0.1.0
 #
@@ -62,8 +63,8 @@ jobs:
           TESLASPOT_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           TESLASPOT_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          ./gradlew assembleRelease --console=plain
-          OUT=app/build/outputs/apk/release/app-release.apk
+          ./gradlew assembleGithubRelease --console=plain
+          OUT=app/build/outputs/apk/github/release/app-github-release.apk
           test -f "$OUT" || { echo "::error::署名済み APK ができませんでした"; exit 1; }
           cp "$OUT" "TeslaSpot-v${{ steps.ver.outputs.name }}.apk"
           sha256sum "TeslaSpot-v${{ steps.ver.outputs.name }}.apk" | tee SHA256SUMS.txt

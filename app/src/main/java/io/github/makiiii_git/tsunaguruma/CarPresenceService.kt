@@ -1,4 +1,4 @@
-package io.github.makiiii_git.teslaspot
+package io.github.makiiii_git.tsunaguruma
 
 import android.annotation.TargetApi
 import android.companion.AssociationInfo
@@ -13,7 +13,7 @@ import android.os.Build
  * Android 16 以降は onDevicePresenceEvent、それより前は onDeviceAppeared / Disappeared。
  * 両方から同じ接続が届いても Coordinator 側で 1 回にまとめる。
  */
-class TeslaPresenceService : CompanionDeviceService() {
+open class CarPresenceService : CompanionDeviceService() {
 
     // Android 16（API 36）以降でだけシステムから呼ばれる
     @TargetApi(Build.VERSION_CODES.BAKLAVA)

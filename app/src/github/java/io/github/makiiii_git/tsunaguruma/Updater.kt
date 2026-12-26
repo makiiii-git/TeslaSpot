@@ -1,4 +1,4 @@
-package io.github.makiiii_git.teslaspot
+package io.github.makiiii_git.tsunaguruma
 
 import android.content.Context
 import android.os.Handler
@@ -75,7 +75,7 @@ object Updater {
         val conn = (URL(API_LATEST).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
-            setRequestProperty("User-Agent", "TeslaSpot-Updater")
+            setRequestProperty("User-Agent", "TsunaGuruma-Updater")
             setRequestProperty("Accept", "application/vnd.github+json")
         }
         if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")

@@ -1,4 +1,4 @@
-package io.github.makiiii_git.teslaspot
+package io.github.makiiii_git.tsunaguruma
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -21,7 +21,7 @@ import android.os.SystemClock
 object TurnOffTimer {
 
     private const val REQUEST_CODE = 1
-    private const val ACTION = "io.github.makiiii_git.teslaspot.TURN_OFF"
+    private const val ACTION = "io.github.makiiii_git.tsunaguruma.TURN_OFF"
 
     /** ユーザー補助の起動から操作が終わるまで、プロセスを生かしておく時間。 */
     private const val KEEP_ALIVE_MS = 9_000L

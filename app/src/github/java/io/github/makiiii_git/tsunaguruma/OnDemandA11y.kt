@@ -1,4 +1,4 @@
-package io.github.makiiii_git.teslaspot
+package io.github.makiiii_git.tsunaguruma
 
 import android.annotation.SuppressLint
 import android.content.ComponentName
@@ -27,7 +27,7 @@ object OnDemandA11y {
     /** 「必要なときだけ ON」で動いているか（許可があり、設定でも選ばれている）。 */
     fun isActive(context: Context): Boolean = canControl(context) && Prefs(context).onDemandA11y
 
-    /** 設定上、TeslaSpot のユーザー補助が ON になっているか。 */
+    /** 設定上、このアプリのユーザー補助が ON になっているか。 */
     fun isEnabledInSettings(context: Context): Boolean = enabledList(context).contains(me(context))
 
     /** ON にする。書き換えられなければ false。 */
@@ -45,12 +45,12 @@ object OnDemandA11y {
     }
 
     private fun me(context: Context): String =
-        ComponentName(context, HotspotAccessibilityService::class.java).flattenToString()
+        ComponentName(context, Edition.a11yService).flattenToString()
 
     private fun enabledList(context: Context): List<String> {
         val raw = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             ?: return emptyList()
-        val mine = ComponentName(context, HotspotAccessibilityService::class.java)
+        val mine = ComponentName(context, Edition.a11yService)
         // 「.HotspotAccessibilityService」のような短い書き方でも同じものとして扱う
         return raw.split(':').filter { it.isNotBlank() }.map { entry ->
             if (ComponentName.unflattenFromString(entry) == mine) mine.flattenToString() else entry

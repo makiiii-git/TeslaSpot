@@ -1,27 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 108dp のアダプティブアイコン。中央 66dp に電波マークを置く -->
+<!--
+    ツナグルマのアイコン（スマホの電波を、手前の車で使う）。GitHub 版の TeslaSpot は src/github に別の絵がある。
+    108dp のアダプティブアイコンなので、絵は中央の 66dp の円に収める。
+    スマホと車の間は塗らずに空けてある。単色のアイコン（テーマ アイコン）でも形が分かれるようにするため。
+    Play の画像 docs/play/images/icon.svg も同じ形なので、直すときは両方直す。
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- スマホ（右下は車に隠れる） -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M53.5,49.1V34.1Q53.5,29.5 48.9,29.5H35.1Q30.5,29.5 30.5,34.1V67.9Q30.5,72.5 35.1,72.5H46.3Q45.1,70.9 45.1,69.3V68.3H35.1Q33.5,68.3 33.5,66.7V35.3Q33.5,33.7 35.1,33.7H48.9Q50.5,33.7 50.5,35.3V54.4L51.5,51.7Q52.1,50.1 53.5,49.1Z" />
+    <!-- 電波 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M56.39,38.51A7.5,7.5 0,0 1,63.49 45.61"
+        android:strokeWidth="3.6"
+        android:strokeColor="#3DD6B0"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M56.76,31.52A14.5,14.5 0,0 1,70.48 45.24"
+        android:strokeWidth="3.6"
+        android:strokeColor="#3DD6B0"
+        android:strokeLineCap="round" />
+    <!-- 車（窓とライトは抜く） -->
     <group
-        android:translateX="30"
-        android:translateY="30">
+        android:translateX="63.5"
+        android:translateY="50.5"
+        android:scaleX="0.92"
+        android:scaleY="0.92">
         <path
             android:fillColor="#FFFFFF"
-            android:pathData="M24,28.5a4.5,4.5 0,1 1,0 -9a4.5,4.5 0,1 1,0 9z" />
-        <path
-            android:fillColor="#00000000"
-            android:pathData="M16,32a11,11 0,1 1,16 0"
-            android:strokeWidth="3.5"
-            android:strokeColor="#FFFFFF"
-            android:strokeLineCap="round" />
-        <path
-            android:fillColor="#00000000"
-            android:pathData="M10.5,37.5a19,19 0,1 1,27 0"
-            android:strokeWidth="3.5"
-            android:strokeColor="#E82127"
-            android:strokeLineCap="round" />
+            android:fillType="evenOdd"
+            android:pathData="M-13.2,10.2L-10.2,2.4Q-9.2,0 -6.6,0H6.6Q9.2,0 10.2,2.4L13.2,10.2Q17,11.2 17,15V20.4Q17,22.6 15,22.6V24.6Q15,26.8 12.8,26.8H11.2Q9,26.8 9,24.6V22.6H-9V24.6Q-9,26.8 -11.2,26.8H-12.8Q-15,26.8 -15,24.6V22.6Q-17,22.6 -17,20.4V15Q-17,11.2 -13.2,10.2ZM-9.4,10H9.4L7.3,4.6Q6.9,3.6 5.8,3.6H-5.8Q-6.9,3.6 -7.3,4.6ZM-13.6,16.6a2.4,2.4 0,1 0,4.8 0a2.4,2.4 0,1 0,-4.8 0ZM8.8,16.6a2.4,2.4 0,1 0,4.8 0a2.4,2.4 0,1 0,-4.8 0Z" />
     </group>
 </vector>

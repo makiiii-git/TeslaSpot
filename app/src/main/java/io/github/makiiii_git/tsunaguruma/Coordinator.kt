@@ -1,4 +1,4 @@
-package io.github.makiiii_git.teslaspot
+package io.github.makiiii_git.tsunaguruma
 
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
@@ -48,6 +48,7 @@ object Coordinator {
         prefs.carPresent = true
         if (TurnOffTimer.cancel(context)) prefs.log("再接続したので、OFF にする予約を取り消しました")
         prefs.doneThisConnection = false
+        prefs.allowedThisConnection = License.canAutoRun(context)
         prefs.log("車に接続しました（$source）")
         tryRun(context, "接続")
     }
@@ -61,7 +62,7 @@ object Coordinator {
         UnlockWatcher.stop(context)
         Notifier.cancel(context)
         TurnOffTimer.cancel(context)
-        if (!prefs.enabled) return
+        if (!prefs.enabled || !prefs.allowedThisConnection) return
         when (val delay = prefs.turnOffDelayMin) {
             Prefs.OFF_NEVER -> Unit
             0 -> turnOffAfterDisconnect(context)
@@ -82,7 +83,7 @@ object Coordinator {
         when {
             // すでに Android の自動 OFF などで切れていれば、設定画面を開かない
             HotspotState.isOff(context) == true -> prefs.log("アクセス ポイントはすでに OFF でした")
-            !canOperate(context) -> prefs.log("ユーザー補助が OFF のため、OFF にできません")
+            !canOperate(context) -> prefs.log("ユーザー補助が使えないため、OFF にできません")
             isLocked(context) -> prefs.log("ロック中のため、Android の自動 OFF に任せます")
             else -> request(context, turnOn = false, manual = false)
         }
@@ -93,8 +94,15 @@ object Coordinator {
         val prefs = Prefs(context)
         if (!prefs.enabled || !prefs.carPresent || prefs.doneThisConnection) return
 
+        if (!prefs.allowedThisConnection) {
+            prefs.log("無料の回数を使い切ったため、実行しませんでした")
+            prefs.doneThisConnection = true // 同じ接続のあいだ、通知を繰り返さない
+            Notifier.showPurchaseNeeded(context)
+            return
+        }
         if (!canOperate(context)) {
-            prefs.log("ユーザー補助が OFF のため実行できません（$reason）")
+            val why = if (A11yConsent.isGiven(context)) "ユーザー補助が OFF" else "ユーザー補助の使用に未同意"
+            prefs.log("${why}のため実行できません（$reason）")
             Notifier.showServiceOff(context)
             return
         }
@@ -109,9 +117,20 @@ object Coordinator {
         request(context, turnOn = true, manual = false)
     }
 
-    /** ユーザー補助が常駐しているか、必要なときに ON にできるか。 */
+    /** プレミアムを購入したとき。使い切って止めていた接続なら、すぐに実行する。 */
+    fun onUnlocked(context: Context) {
+        val prefs = Prefs(context)
+        if (prefs.allowedThisConnection) return
+        prefs.allowedThisConnection = true
+        prefs.doneThisConnection = false
+        Notifier.cancel(context)
+        tryRun(context, "購入")
+    }
+
+    /** 使用に同意済みで、ユーザー補助が常駐しているか、必要なときに ON にできるか。 */
     fun canOperate(context: Context): Boolean =
-        HotspotAccessibilityService.instance != null || OnDemandA11y.isActive(context)
+        A11yConsent.isGiven(context) &&
+            (HotspotAccessibilityService.instance != null || OnDemandA11y.isActive(context))
 
     /**
      * アクセス ポイントの操作を頼む。ユーザー補助が OFF なら先に ON にして、
@@ -119,6 +138,7 @@ object Coordinator {
      */
     fun request(context: Context, turnOn: Boolean, manual: Boolean): Boolean {
         val app = context.applicationContext
+        if (!A11yConsent.isGiven(app)) return false
         HotspotAccessibilityService.instance?.let {
             it.runFlow(manual, turnOn)
             return true
@@ -204,11 +224,13 @@ object Coordinator {
         // 自動実行は、成功しても失敗しても、この接続のあいだは繰り返さない。
         // 失敗したときに、ロック解除のたびに設定画面が開くのを防ぐため。
         if (!manual && prefs.carPresent) prefs.doneThisConnection = true
+        // 無料の回数に数えるのは、車とつながって実際に ON にできたときだけ
+        if (!manual && result == HotspotFlow.Result.CHANGED) License.onAutoTurnedOn(context)
     }
 
     /**
      * ユーザー補助が OFF のあいだ、ロック解除を代わりに待つ。
-     * 車と接続中はシステムが TeslaPresenceService をバインドしているので、
+     * 車と接続中はシステムが CarPresenceService をバインドしているので、
      * アプリのプロセスは生きていて、ここで登録した受け取りが働く。
      */
     private object UnlockWatcher {

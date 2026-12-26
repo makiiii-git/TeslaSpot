@@ -1,4 +1,4 @@
-package io.github.makiiii_git.teslaspot
+package io.github.makiiii_git.tsunaguruma
 
 import android.content.Context
 import java.text.SimpleDateFormat
@@ -7,7 +7,7 @@ import java.util.Locale
 
 /** 設定と状態の保存先。プロセスが落ちても「接続中かどうか」を覚えておくために使う。 */
 class Prefs(context: Context) {
-    private val sp = context.applicationContext.getSharedPreferences("teslaspot", Context.MODE_PRIVATE)
+    private val sp = context.applicationContext.getSharedPreferences(BuildConfig.PREFS_NAME, Context.MODE_PRIVATE)
 
     /** CompanionDeviceManager の関連付け ID。未登録なら -1。 */
     var associationId: Int
@@ -53,6 +53,15 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("on_demand_a11y", true)
         set(v) = sp.edit().putBoolean("on_demand_a11y", v).apply()
 
+    /** ユーザー補助の説明に同意したか（[A11yConsent]）。 */
+    var a11yConsent: Boolean
+        get() = sp.getBoolean("a11y_consent", false)
+        set(v) = sp.edit().putBoolean("a11y_consent", v).putBoolean("a11y_consent_asked", true).apply()
+
+    /** 説明を出して、同意するかどうかの答えをもらったか。 */
+    val a11yConsentAsked: Boolean
+        get() = sp.getBoolean("a11y_consent_asked", false)
+
     /** 今、車とつながっているか。 */
     var carPresent: Boolean
         get() = sp.getBoolean("car_present", false)
@@ -69,6 +78,14 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("done_this_connection", v).apply()
 
     /**
+     * この接続で自動の操作をしてよいか。つながったときに [License] で決める。
+     * 無料の最後の 1 回でも、切断後の OFF まで動かすために、接続ごとに覚えておく。
+     */
+    var allowedThisConnection: Boolean
+        get() = sp.getBoolean("allowed_this_connection", true)
+        set(v) = sp.edit().putBoolean("allowed_this_connection", v).apply()
+
+    /**
      * 自動で見つけられない機種のための、スイッチの表示名（例: 「モバイルホットスポット」）。
      * 空なら組み込みの候補で探す。
      */
@@ -80,6 +97,7 @@ class Prefs(context: Context) {
         get() = sp.getString("log", "") ?: ""
 
     fun log(message: String) {
+        if (!Edition.KEEPS_LOG) return
         val stamp = SimpleDateFormat("MM/dd HH:mm:ss", Locale.JAPAN).format(Date())
         val lines = (listOf("$stamp  $message") + log.lines().filter { it.isNotBlank() }).take(MAX_LOG_LINES)
         sp.edit().putString("log", lines.joinToString("\n")).apply()

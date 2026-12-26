@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<!--
+  GitHub 版だけの許可（INTERNET・WRITE_SECURE_SETTINGS）は src/github にある。
+  サービス 2 つとランチャーの入口も、名前が配布先ごとに違うので src/github と src/play にある。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- 登録した車（Bluetooth）の接続・切断をシステムから通知してもらう -->
     <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
@@ -10,16 +13,6 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- 再起動時に「接続中」の記録を消すため -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- 新しい版があるかを GitHub Releases に確認する（ダウンロードはブラウザで行う） -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <!--
-      ユーザー補助を必要なときだけ ON にする（PayPay などが、ユーザー補助が ON だと起動しないため）。
-      普通のアプリには許可されず、PC から adb で許可したときだけ使える。許可しなければ常に ON で動く。
-    -->
-    <uses-permission
-        android:name="android.permission.WRITE_SECURE_SETTINGS"
-        tools:ignore="ProtectedPermissions" />
-
     <uses-feature android:name="android.software.companion_device_setup" android:required="true" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
 
@@ -33,12 +26,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:launchMode="singleTop" />
 
         <receiver
             android:name=".BootReceiver"
@@ -53,29 +41,5 @@
         <receiver
             android:name=".TurnOffTimer$Receiver"
             android:exported="false" />
-
-        <!-- 車の接続・切断を受け取る。接続中はシステムがバインドし続ける -->
-        <service
-            android:name=".TeslaPresenceService"
-            android:exported="true"
-            android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE">
-            <intent-filter>
-                <action android:name="android.companion.CompanionDeviceService" />
-            </intent-filter>
-        </service>
-
-        <!-- 設定画面のアクセス ポイントのスイッチを押す -->
-        <service
-            android:name=".HotspotAccessibilityService"
-            android:exported="true"
-            android:label="@string/a11y_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_config" />
-        </service>
     </application>
 </manifest>

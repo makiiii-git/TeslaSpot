@@ -1,4 +1,4 @@
-package io.github.makiiii_git.teslaspot
+package io.github.makiiii_git.tsunaguruma
 
 import android.Manifest
 import android.app.Notification
@@ -32,8 +32,17 @@ object Notifier {
 
     fun showServiceOff(context: Context) = post(
         context,
-        title = "TeslaSpot のユーザー補助が OFF です",
+        title = "${context.getString(R.string.app_name)}のユーザー補助が OFF です",
         text = "タップして ON にしてください",
+        intent = MainActivity.intent(context),
+        ongoing = false,
+    )
+
+    /** 無料の回数を使い切ったとき（Google Play 版だけ）。 */
+    fun showPurchaseNeeded(context: Context) = post(
+        context,
+        title = "無料で使える回数を使い切りました",
+        text = "タップしてプレミアム（買い切り）を購入すると、これからも自動で ON になります",
         intent = MainActivity.intent(context),
         ongoing = false,
     )

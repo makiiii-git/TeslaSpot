@@ -35,17 +35,47 @@ val canSign = listOf(signStoreFile, signStorePassword, signKeyAlias, signKeyPass
     rootProject.file(signStoreFile!!).exists()
 
 android {
-    namespace = "io.github.makiiii_git.teslaspot"
+    namespace = "io.github.makiiii_git.tsunaguruma"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.makiiii_git.teslaspot"
         // CompanionDeviceService の onDeviceAppeared(AssociationInfo) と
         // Bluetooth Classic の接続検知が揃うのが Android 13。
         minSdk = 33
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.6.0"
+    }
+
+    /**
+     * 配布先ごとの違い（コードは src/github と src/play）。
+     *
+     *   github: TeslaSpot。無料。アップデートの確認と、ユーザー補助を必要なときだけ ON にする機能
+     *           （PayPay 対策）がある。いまの設計のまま、不具合の修正だけを行う
+     *   play:   ツナグルマ。無料で 5 回つながった後は、買い切りのプレミアムが要る（License）。
+     *           上の 2 つの機能は無い（Play のポリシーに触れるおそれがあるため）。ユーザー補助の説明と同意が要る
+     *
+     * applicationId を分けているのは、GitHub 版が Play の自動更新で Play 版に
+     * 置き換わらないようにするため。
+     */
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") {
+            dimension = "store"
+            applicationId = "io.github.makiiii_git.teslaspot"
+            // release.yml は、このファイルで最初に出てくる versionName を読む
+            versionCode = 6
+            versionName = "0.6.0"
+            buildConfigField("boolean", "A11Y_CONSENT_REQUIRED", "false")
+            buildConfigField("String", "PREFS_NAME", "\"teslaspot\"")
+        }
+        create("play") {
+            dimension = "store"
+            // 公開した後は変えられない
+            applicationId = "io.github.makiiii_git.tsunaguruma"
+            versionCode = 3
+            versionName = "1.1.0"
+            buildConfigField("boolean", "A11Y_CONSENT_REQUIRED", "true")
+            buildConfigField("String", "PREFS_NAME", "\"settings\"")
+        }
     }
 
     buildFeatures {
@@ -77,6 +107,11 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+dependencies {
+    "playImplementation"("com.android.billingclient:billing:8.3.0")
+    testImplementation("junit:junit:4.13.2")
 }
 
 if (!canSign) {

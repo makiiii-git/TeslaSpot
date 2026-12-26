@@ -1,4 +1,4 @@
-package io.github.makiiii_git.teslaspot
+package io.github.makiiii_git.tsunaguruma
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -17,6 +17,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
@@ -25,8 +26,10 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.View
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
@@ -36,7 +39,7 @@ import android.widget.Toast
 /**
  * 設定画面。やることは 4 つだけ:
  *   1. 車（Bluetooth）を登録する
- *   2. ユーザー補助を ON にする（サイドロードのアプリは先に「制限付き設定を許可」が要る）
+ *   2. ユーザー補助を ON にする（先に説明を読んで同意する。GitHub 版は「制限付き設定を許可」も要る）
  *   3. 通知を許可する
  *   4. テスト実行で、スイッチが押せるか確かめる
  */
@@ -63,18 +66,29 @@ class MainActivity : Activity() {
     private lateinit var notifyButton: Button
     private lateinit var enabledSwitch: Switch
     private lateinit var offDelayButton: Button
-    private lateinit var onDemandSwitch: Switch
-    private lateinit var onDemandText: TextView
     private lateinit var labelEdit: EditText
-    private lateinit var logView: TextView
-    private lateinit var updateText: TextView
-    private lateinit var updateButton: Button
-    private var updateState: Updater.State? = null
+    private var logView: TextView? = null
+    private val edition by lazy { EditionUi(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(buildUi())
+        val root = FrameLayout(this).apply { addView(buildUi()) }
+        setContentView(root)
+        matchStatusBarToTheme()
+        edition.showTutorialOnLaunch(root)
         handleIntent(intent)
+        // まだ答えていなければ説明する（チュートリアルの間は、その中で説明する）。
+        // 答えた後は、手順 2 のボタンから何度でも見られる
+        if (!A11yConsent.isGiven(this) && !prefs.a11yConsentAsked && !edition.isTutorialShowing) {
+            showA11yDisclosure(openSettings = false)
+        }
+    }
+
+    /** 明るいテーマのときは、時刻や電池の表示を濃い色にする（既定では白いままで見えない）。 */
+    private fun matchStatusBarToTheme() {
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+        window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -87,9 +101,7 @@ class MainActivity : Activity() {
         // 「必要なときだけ ON」に切り替えた直後など、使っていないのに ON のままなら戻す
         Coordinator.releaseIfIdle(this)
         refresh()
-        if (updateState == null && Updater.shouldAutoCheck(this)) {
-            Updater.check(this, ::onUpdateState)
-        }
+        edition.onResume()
     }
 
     private fun handleIntent(intent: Intent?) {
@@ -109,7 +121,7 @@ class MainActivity : Activity() {
         }
 
         column.addView(TextView(this).apply {
-            text = "TeslaSpot"
+            text = getString(R.string.app_name)
             textSize = 26f
             setTypeface(typeface, Typeface.BOLD)
         })
@@ -126,13 +138,12 @@ class MainActivity : Activity() {
         column.addView(status)
 
         carButton = button("") { if (prefs.carAddress != null) unregisterCar() else registerCar() }
-        a11yButton = button("2. ユーザー補助を ON にする") { openAccessibilitySettings() }
-        notifyButton = button("3. 通知を許可する") {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_PERMS)
-        }
+        a11yButton = button("2. ユーザー補助を ON にする") { onA11yButton() }
+        notifyButton = button("3. 通知を許可する") { requestNotifications() }
         listOf(carButton, a11yButton, notifyButton).forEach(column::addView)
         column.addView(button("4. 今すぐテスト（アクセス ポイントを ON）") { runTest() })
-        column.addView(button("アプリ情報を開く（制限付き設定の許可）") { openAppInfo() })
+        edition.addSideloadHelp(column)
+        edition.addPremium(column)
 
         enabledSwitch = Switch(this).apply {
             text = "自動で ON にする"
@@ -156,19 +167,7 @@ class MainActivity : Activity() {
             setPadding(0, 0, 0, dp(12))
         })
 
-        onDemandSwitch = Switch(this).apply {
-            text = "ユーザー補助を必要なときだけ ON にする"
-            textSize = 16f
-            setPadding(0, dp(4), 0, 0)
-            setOnCheckedChangeListener { _, checked -> onOnDemandChanged(checked) }
-        }
-        column.addView(onDemandSwitch)
-        onDemandText = TextView(this).apply {
-            textSize = 13f
-            setTextIsSelectable(true)
-            setPadding(0, 0, 0, dp(12))
-        }
-        column.addView(onDemandText)
+        edition.addOnDemand(column)
 
         column.addView(TextView(this).apply {
             text = "スイッチの名前（自動で見つからない機種だけ。例: モバイルホットスポット）"
@@ -185,29 +184,11 @@ class MainActivity : Activity() {
             toast(if (prefs.customLabel.isEmpty()) "自動で探します" else "「${prefs.customLabel}」で探します")
         })
 
-        column.addView(TextView(this).apply {
-            text = "アップデート"
-            textSize = 16f
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, dp(16), 0, dp(4))
-        })
-        updateText = TextView(this).apply { text = "現在のバージョン: v${Updater.currentVersion}" }
-        column.addView(updateText)
-        updateButton = button("アップデートを確認") { onUpdateButton() }
-        column.addView(updateButton)
+        edition.addUpdate(column)
 
-        column.addView(TextView(this).apply {
-            text = "ログ"
-            textSize = 16f
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, dp(16), 0, dp(4))
-        })
-        logView = TextView(this).apply {
-            typeface = Typeface.MONOSPACE
-            textSize = 12f
-            setTextIsSelectable(true)
-        }
-        column.addView(logView)
+        if (Edition.KEEPS_LOG) addLog(column)
+
+        edition.addFooter(column)
 
         return ScrollView(this).apply {
             addView(column)
@@ -220,11 +201,26 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun refresh() {
+    private fun addLog(column: LinearLayout) {
+        column.addView(TextView(this).apply {
+            text = "ログ"
+            textSize = 16f
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(16), 0, dp(4))
+        })
+        logView = TextView(this).apply {
+            typeface = Typeface.MONOSPACE
+            textSize = 12f
+            setTextIsSelectable(true)
+        }
+        column.addView(logView)
+    }
+
+    internal fun refresh() {
         val car = prefs.carName ?: prefs.carAddress
         val registered = prefs.carAddress != null
         val a11y = isAccessibilityEnabled()
-        val canControl = OnDemandA11y.canControl(this)
+        val consent = A11yConsent.isGiven(this)
         val onDemand = OnDemandA11y.isActive(this)
         val notify = granted(Manifest.permission.POST_NOTIFICATIONS)
         val bt = granted(Manifest.permission.BLUETOOTH_CONNECT)
@@ -233,6 +229,8 @@ class MainActivity : Activity() {
             appendLine("${mark(registered)} 車: ${if (registered) car ?: "登録済み" else "未登録"}")
             if (onDemand) {
                 appendLine("✅ ユーザー補助: 必要なときだけ ON（いまは ${if (a11y) "ON" else "OFF"}）")
+            } else if (!consent) {
+                appendLine("⚠️ ユーザー補助: 説明を読んで同意すると使えます")
             } else {
                 appendLine("${mark(a11y)} ユーザー補助: ${if (a11y) "ON" else "OFF"}")
             }
@@ -251,47 +249,33 @@ class MainActivity : Activity() {
                 when {
                     !prefs.enabled -> "停止中"
                     !prefs.carPresent -> "車とは未接続"
+                    !prefs.allowedThisConnection -> "接続中（無料の回数を使い切りました）"
                     prefs.doneThisConnection -> "接続中（この接続では実行済み）"
                     else -> "接続中（ロック解除を待っています）"
                 },
             )
         }
         carButton.text = if (registered) "車の登録を解除する" else "1. 車を登録する（Bluetooth）"
-        a11yButton.visibility = if (a11y || onDemand) View.GONE else View.VISIBLE
+        a11yButton.visibility = if (consent && (a11y || onDemand)) View.GONE else View.VISIBLE
         notifyButton.visibility = if (notify) View.GONE else View.VISIBLE
         enabledSwitch.isChecked = prefs.enabled
         offDelayButton.text = "車から切断した後の OFF: ${Prefs.describeOffDelay(prefs.turnOffDelayMin)}"
-        onDemandSwitch.isEnabled = canControl
-        onDemandSwitch.isChecked = onDemand
-        onDemandText.text = when {
-            !canControl ->
-                "PayPay など、ユーザー補助が ON だと起動しないアプリ向けです。" +
-                    "PC から次のコマンドで 1 回だけ許可すると使えます（README 参照）:\n" +
-                    "adb shell pm grant $packageName android.permission.WRITE_SECURE_SETTINGS"
-            onDemand ->
-                "普段はユーザー補助を OFF にしておき、アクセス ポイントを操作する数秒だけ ON にします。"
-            else ->
-                "OFF のあいだは、ユーザー補助を常に ON にしておきます。"
-        } + if (onDemand && prefs.associationId < 0) {
-            "\n⚠️ 車が「Bluetooth 検知のみ」で登録されています。この方法では接続を検知できないので、車を登録し直してください。"
-        } else {
-            ""
-        }
+        edition.refresh()
         if (!labelEdit.hasFocus()) labelEdit.setText(prefs.customLabel)
-        logView.text = prefs.log.ifEmpty { "（まだありません）" }
+        logView?.text = prefs.log.ifEmpty { "（まだありません）" }
     }
 
     // ---- 車の登録 -------------------------------------------------------------
     //
     // システムの機器選択画面は「近くで見つかった機器」を探すので、ペアリング済みでも
-    // 検出可能モードでない車（Tesla など）は出てこないことがある。
+    // 検出可能モードでない車は出てこないことがある。
     // そこで、ペアリング済みの機器を自前の一覧で選んでもらい、選んだ機器の
     // アドレスを指定して CompanionDeviceManager に登録する（確認ダイアログだけ出る）。
     // システムへの登録がうまくいかない機種でも、Bluetooth の接続イベントで検知できる。
 
     private var pendingDevice: BluetoothDevice? = null
 
-    private fun registerCar() {
+    internal fun registerCar() {
         if (!granted(Manifest.permission.BLUETOOTH_CONNECT)) {
             toast("ペアリング済みの機器を表示するため、「付近のデバイス」を許可してください")
             requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), REQ_BT_FOR_REGISTER)
@@ -440,56 +424,44 @@ class MainActivity : Activity() {
         refresh()
     }
 
-    // ---- アップデート -----------------------------------------------------------
-
-    private fun onUpdateButton() {
-        when (val s = updateState) {
-            // ダウンロードとインストールはブラウザと Android のインストーラーに任せる
-            is Updater.State.Available -> openReleasePage(s.release.pageUrl)
-            Updater.State.Checking -> Unit
-            else -> Updater.check(this, ::onUpdateState)
-        }
-    }
-
-    private fun openReleasePage(url: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: Exception) {
-            toast("ブラウザを開けませんでした")
-        }
-    }
-
-    private fun onUpdateState(state: Updater.State) {
-        updateState = state
-        if (isDestroyed) return
-        val current = "現在のバージョン: v${Updater.currentVersion}"
-        updateButton.isEnabled = state !is Updater.State.Checking
-        when (state) {
-            Updater.State.Checking -> {
-                updateText.text = "$current\n確認しています…"
-                updateButton.text = "確認中…"
-            }
-            Updater.State.UpToDate -> {
-                updateText.text = "$current\n最新です"
-                updateButton.text = "アップデートを確認"
-            }
-            is Updater.State.Available -> {
-                val notes = state.release.notes.trim().take(300)
-                updateText.text = "$current\n新しいバージョン v${state.release.version} があります。" +
-                    "ブラウザで APK をダウンロードして開くと、上書きでインストールできます" +
-                    if (notes.isNotEmpty()) "\n\n$notes" else ""
-                updateButton.text = "v${state.release.version} のダウンロードページを開く"
-            }
-            is Updater.State.Failed -> {
-                updateText.text = "$current\n${state.message}"
-                updateButton.text = "もう一度確認"
-            }
-        }
-    }
-
     // ---- その他の操作 ---------------------------------------------------------
 
-    private fun runTest() {
+    // ---- ユーザー補助の説明と同意 -------------------------------------------------
+
+    /**
+     * ユーザー補助で何を読み、何に使うかを説明し、同意を求める。
+     * ボタンを押すまで閉じない（外側のタップや戻る操作は同意とみなさない）。
+     */
+    private fun showA11yDisclosure(openSettings: Boolean) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.a11y_disclosure_title)
+            .setMessage(R.string.a11y_disclosure_body)
+            .setCancelable(false)
+            .setPositiveButton("同意する") { _, _ ->
+                prefs.a11yConsent = true
+                prefs.log("ユーザー補助の使用に同意しました")
+                refresh()
+                if (openSettings && !isAccessibilityEnabled()) openAccessibilitySettings()
+            }
+            .setNegativeButton("同意しない") { _, _ ->
+                prefs.a11yConsent = false
+                refresh()
+            }
+            .show()
+    }
+
+    internal fun requestNotifications() =
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_PERMS)
+
+    internal fun onA11yButton() {
+        if (A11yConsent.isGiven(this)) openAccessibilitySettings() else showA11yDisclosure(openSettings = true)
+    }
+
+    internal fun runTest() {
+        if (!A11yConsent.isGiven(this)) {
+            showA11yDisclosure(openSettings = true)
+            return
+        }
         if (!Coordinator.request(this, turnOn = true, manual = true)) {
             toast("先にユーザー補助を ON にしてください")
         }
@@ -515,30 +487,9 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun onOnDemandChanged(checked: Boolean) {
-        // refresh() で表示を合わせたときにも呼ばれるので、変わったときだけ動かす
-        if (!OnDemandA11y.canControl(this) || checked == prefs.onDemandA11y) return
-        prefs.onDemandA11y = checked
-        if (checked) {
-            prefs.log("ユーザー補助を必要なときだけ ON にします")
-            Coordinator.releaseIfIdle(this)
-        } else {
-            prefs.log("ユーザー補助を常に ON にします")
-            OnDemandA11y.enable(this)
-        }
-        refresh()
-    }
-
     private fun openAccessibilitySettings() {
-        toast("「ダウンロードしたアプリ」→ TeslaSpot を ON にしてください")
+        toast("「ダウンロードしたアプリ」→「${getString(R.string.a11y_label)}」を ON にしてください")
         startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-    }
-
-    private fun openAppInfo() {
-        toast("右上の ︙ →「制限付き設定を許可」")
-        startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
-        )
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -552,24 +503,24 @@ class MainActivity : Activity() {
         refresh()
     }
 
-    private fun isAccessibilityEnabled(): Boolean {
+    internal fun isAccessibilityEnabled(): Boolean {
         if (HotspotAccessibilityService.instance != null) return true
         val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-        val me = ComponentName(this, HotspotAccessibilityService::class.java)
+        val me = ComponentName(this, Edition.a11yService)
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
     }
 
-    private fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+    internal fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     private fun mark(ok: Boolean) = if (ok) "✅" else "⚠️"
 
-    private fun button(label: String, onClick: () -> Unit) = Button(this).apply {
+    internal fun button(label: String, onClick: () -> Unit) = Button(this).apply {
         text = label
         isAllCaps = false
         setOnClickListener { onClick() }
     }
 
-    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    internal fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    internal fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 }

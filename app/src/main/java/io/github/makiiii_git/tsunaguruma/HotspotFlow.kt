@@ -1,4 +1,4 @@
-package io.github.makiiii_git.teslaspot
+package io.github.makiiii_git.tsunaguruma
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ActivityNotFoundException

@@ -1,4 +1,4 @@
-package io.github.makiiii_git.teslaspot
+package io.github.makiiii_git.tsunaguruma
 
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
@@ -19,7 +19,7 @@ import android.view.accessibility.AccessibilityEvent
  * BLUETOOTH_CONNECT が許可されていれば、Bluetooth の接続イベントも予備として見る
  * （CompanionDeviceManager の通知が届かない機種への保険）。
  */
-class HotspotAccessibilityService : AccessibilityService() {
+open class HotspotAccessibilityService : AccessibilityService() {
 
     companion object {
         @Volatile

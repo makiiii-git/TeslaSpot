@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TeslaSpot</string>
-    <string name="a11y_label">TeslaSpot（アクセス ポイント自動 ON）</string>
-    <string name="a11y_description">登録した車と Bluetooth でつながり、画面のロックが解除されたときに、設定アプリを開いて Wi-Fi アクセス ポイントのスイッチを ON にします。読み取るのは「設定」と「クイック設定」の画面だけで、内容を保存したり外部に送信したりすることはありません。</string>
+    <string name="app_name">ツナグルマ</string>
+    <string name="a11y_label">ツナグルマ（アクセス ポイント自動 ON）</string>
+    <string name="a11y_description">登録した車と Bluetooth でつながり、画面のロックが解除されたときに、設定アプリを開いて Wi-Fi アクセス ポイントのスイッチを ON にします。車から切断した後に OFF にする設定もあります。読み取るのは「設定」と「クイック設定」の画面だけで、内容を保存したり外部に送信したりすることはありません。</string>
+
+    <string name="a11y_disclosure_title">ユーザー補助の使用について</string>
+    <string name="a11y_disclosure_body">ツナグルマは、Android のユーザー補助サービス API を使って、Wi-Fi アクセス ポイント（テザリング）のスイッチを代わりに押します。Android では、アプリがアクセス ポイントを直接切り替えることができないためです。\n\n■ 読み取るもの\n「設定」と「クイック設定」の画面に表示されている文字と、スイッチの ON/OFF です。クイック設定と一緒に通知が表示されているときは、その文字も含まれます。ほかのアプリの画面の内容は読み取りません。\n\n■ 使いみち\nアクセス ポイントのスイッチを見つけて押し、切り替わったことを確かめるためだけに使います。\n\n■ 動くとき\n・登録した車と Bluetooth でつながり、ロックが解除されているとき（ON にします）\n・車から切断した後（OFF にする設定を選んだときだけ）\n・「今すぐテスト」を押したとき\nアプリを開いていないときも動き、設定画面が数秒表示されます。\n\n■ 保存と送信\n読み取った画面の内容は保存せず、外部への送信や共有もしません。\n\n同意した後も、設定の「ユーザー補助」でいつでも OFF にできます。</string>
+
+    <string name="disclaimer">ツナグルマ v%1$s（対応: Android 13 以降）\n自動車メーカーとは関係のない、個人が作った非公式アプリです。</string>
 </resources>
