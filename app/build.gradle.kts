@@ -71,8 +71,8 @@ android {
             dimension = "store"
             // 公開した後は変えられない
             applicationId = "io.github.makiiii_git.tsunaguruma"
-            versionCode = 3
-            versionName = "1.1.0"
+            versionCode = 4
+            versionName = "1.1.1"
             buildConfigField("boolean", "A11Y_CONSENT_REQUIRED", "true")
             buildConfigField("String", "PREFS_NAME", "\"settings\"")
         }

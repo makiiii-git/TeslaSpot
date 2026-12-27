@@ -220,8 +220,10 @@ class Tutorial(private val activity: MainActivity) {
         picture(R.drawable.tutorial_switch)
         title("ユーザー補助を ON にする")
         text("Android では、アプリがテザリングを直接 ON にできません。そのため、ユーザー補助を使って、設定画面のスイッチを代わりに押します。")
+        text("ON にするのは最初の 1 回だけです。そのままにしておけば、車とつながるたびに自動で動きます。")
         if (consent && enabled) {
             status("ON になっています")
+            subAction("ユーザー補助の設定を開く") { activity.onA11yButton() }
         } else {
             steps(
                 "下のボタンを押し、説明を読んで「同意する」を押す",
@@ -230,7 +232,8 @@ class Tutorial(private val activity: MainActivity) {
             )
             action(if (consent) "ユーザー補助の設定を開く" else "説明を読む") { activity.onA11yButton() }
         }
-        note("PayPay や一部の銀行アプリは、ユーザー補助が ON だと起動しないことがあります。そのときは、設定でツナグルマのユーザー補助を OFF にしてください。")
+        note("ユーザー補助が ON だと起動しないアプリがあります（PayPay や一部の銀行アプリなど）。そのときは、アプリの画面の「ユーザー補助の設定を開く」から OFF にしてください。" +
+            "OFF のあいだは自動で動かないので、使い終わったら ON に戻してください。")
         return consent && enabled
     }
 

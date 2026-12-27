@@ -26,6 +26,19 @@ class EditionUi(private val activity: MainActivity) {
 
     val isTutorialShowing: Boolean get() = tutorial.isShowing
 
+    /** ユーザー補助が ON だと起動しないアプリ（PayPay など）のために OFF にしたいとき、いつでも設定を開けるように、ボタンを残す。 */
+    val keepsA11yButton: Boolean get() = true
+
+    fun addA11yNote(column: LinearLayout) {
+        column.addView(TextView(activity).apply {
+            text = "ユーザー補助が ON だと起動しないアプリがあります（PayPay や一部の銀行アプリなど）。" +
+                "そのときは、上のボタンからツナグルマのユーザー補助を OFF にしてください。" +
+                "OFF のあいだは自動で動かないので、使い終わったら ON に戻してください。"
+            textSize = 13f
+            setPadding(0, 0, 0, activity.dp(12))
+        })
+    }
+
     fun showTutorialOnLaunch(root: FrameLayout) = tutorial.showOnLaunch(root)
 
     @Suppress("UNUSED_PARAMETER")

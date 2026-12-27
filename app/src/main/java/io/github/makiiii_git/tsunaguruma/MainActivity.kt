@@ -140,7 +140,10 @@ class MainActivity : Activity() {
         carButton = button("") { if (prefs.carAddress != null) unregisterCar() else registerCar() }
         a11yButton = button("2. ユーザー補助を ON にする") { onA11yButton() }
         notifyButton = button("3. 通知を許可する") { requestNotifications() }
-        listOf(carButton, a11yButton, notifyButton).forEach(column::addView)
+        column.addView(carButton)
+        column.addView(a11yButton)
+        edition.addA11yNote(column)
+        column.addView(notifyButton)
         column.addView(button("4. 今すぐテスト（アクセス ポイントを ON）") { runTest() })
         edition.addSideloadHelp(column)
         edition.addPremium(column)
@@ -256,7 +259,9 @@ class MainActivity : Activity() {
             )
         }
         carButton.text = if (registered) "車の登録を解除する" else "1. 車を登録する（Bluetooth）"
-        a11yButton.visibility = if (consent && (a11y || onDemand)) View.GONE else View.VISIBLE
+        val a11yDone = consent && (a11y || onDemand)
+        a11yButton.text = if (a11yDone) "ユーザー補助の設定を開く（ON / OFF）" else "2. ユーザー補助を ON にする"
+        a11yButton.visibility = if (a11yDone && !edition.keepsA11yButton) View.GONE else View.VISIBLE
         notifyButton.visibility = if (notify) View.GONE else View.VISIBLE
         enabledSwitch.isChecked = prefs.enabled
         offDelayButton.text = "車から切断した後の OFF: ${Prefs.describeOffDelay(prefs.turnOffDelayMin)}"
@@ -488,7 +493,11 @@ class MainActivity : Activity() {
     }
 
     private fun openAccessibilitySettings() {
-        toast("「ダウンロードしたアプリ」→「${getString(R.string.a11y_label)}」を ON にしてください")
+        val label = getString(R.string.a11y_label)
+        toast(
+            if (isAccessibilityEnabled()) "「ダウンロードしたアプリ」→「$label」で ON / OFF を切り替えられます"
+            else "「ダウンロードしたアプリ」→「$label」を ON にしてください",
+        )
         startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }
 

@@ -23,6 +23,12 @@ class EditionUi(private val activity: MainActivity) {
     /** チュートリアルは Google Play 版だけ。 */
     val isTutorialShowing: Boolean get() = false
 
+    /** ユーザー補助が ON になった後も、設定を開くボタンを残すか。GitHub 版は「必要なときだけ ON」があるので残さない。 */
+    val keepsA11yButton: Boolean get() = false
+
+    @Suppress("UNUSED_PARAMETER")
+    fun addA11yNote(column: LinearLayout) = Unit
+
     @Suppress("UNUSED_PARAMETER")
     fun showTutorialOnLaunch(root: FrameLayout) = Unit
 
