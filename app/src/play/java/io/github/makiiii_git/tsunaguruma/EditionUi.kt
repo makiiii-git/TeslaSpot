@@ -23,6 +23,7 @@ class EditionUi(private val activity: MainActivity) {
 
     private val prefs = Prefs(activity)
     private lateinit var a11yNote: TextView
+    private lateinit var volumeKeyButton: Button
     private lateinit var onDemandSwitch: Switch
     private lateinit var onDemandText: TextView
     private lateinit var shizukuButton: Button
@@ -43,9 +44,34 @@ class EditionUi(private val activity: MainActivity) {
                 "そのときは、上のボタンからツナグルマのユーザー補助を OFF にしてください。" +
                 "OFF のあいだは自動で動かないので、使い終わったら ON に戻してください。"
             textSize = 13f
-            setPadding(0, 0, 0, activity.dp(12))
+            setPadding(0, 0, 0, activity.dp(4))
         }
         column.addView(a11yNote)
+        volumeKeyButton = activity.button("音量キーで ON / OFF する方法") { showVolumeKeyHelp() }
+        column.addView(volumeKeyButton)
+    }
+
+    /** Android 標準のユーザー補助のショートカット。許可は要らず、設定するのは利用者（アプリからは設定できない）。 */
+    private fun showVolumeKeyHelp() {
+        AlertDialog.Builder(activity)
+            .setTitle("音量キーで ON / OFF する")
+            .setMessage(
+                "音量の大と小のボタンを同時に長押しして、ツナグルマのユーザー補助を ON / OFF できます。" +
+                    "Android に元からある機能です。\n\n" +
+                    "■ 設定（最初の 1 回だけ）\n" +
+                    "1. 下の「設定を開く」を押す\n" +
+                    "2. 「ダウンロードしたアプリ」の中の「${activity.getString(R.string.a11y_label)}」を選ぶ\n" +
+                    "3. 「…のショートカット」の文字のところを押す（許可の確認が出たら「許可」を押す）\n" +
+                    "4. 「音量ボタン」にチェックを入れる\n\n" +
+                    "■ 使い方\n" +
+                    "・PayPay などを使う前に、音量の大と小を同時に数秒長押しして OFF にする\n" +
+                    "・使い終わったら、もう一度長押しして ON に戻す\n\n" +
+                    "⚠️ ON に戻し忘れると、車とつながってもテザリングは自動で ON になりません。\n\n" +
+                    "項目の名前や場所は、機種によって違うことがあります。",
+            )
+            .setPositiveButton("設定を開く") { _, _ -> activity.onA11yButton() }
+            .setNegativeButton("閉じる", null)
+            .show()
     }
 
     fun showTutorialOnLaunch(root: FrameLayout) = tutorial.showOnLaunch(root)
@@ -78,6 +104,7 @@ class EditionUi(private val activity: MainActivity) {
         val canControl = OnDemandA11y.canControl(activity)
         val active = OnDemandA11y.isActive(activity)
         a11yNote.visibility = if (active) View.GONE else View.VISIBLE
+        volumeKeyButton.visibility = a11yNote.visibility
         onDemandSwitch.visibility = if (canControl) View.VISIBLE else View.GONE
         shizukuButton.visibility = if (canControl) View.GONE else View.VISIBLE
         onDemandSwitch.isChecked = active

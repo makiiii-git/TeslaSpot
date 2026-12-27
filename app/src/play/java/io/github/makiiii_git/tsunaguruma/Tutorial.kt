@@ -234,7 +234,8 @@ class Tutorial(private val activity: MainActivity) {
             action(if (consent) "ユーザー補助の設定を開く" else "説明を読む") { activity.onA11yButton() }
         }
         note("ユーザー補助が ON だと起動しないアプリがあります（PayPay や一部の銀行アプリなど）。そのときは、アプリの画面の「ユーザー補助の設定を開く」から OFF にしてください。" +
-            "OFF のあいだは自動で動かないので、使い終わったら ON に戻してください。")
+            "OFF のあいだは自動で動かないので、使い終わったら ON に戻してください。" +
+            "音量キーの長押しで切り替える方法も、アプリの画面で案内しています。")
         return consent && enabled
     }
 
