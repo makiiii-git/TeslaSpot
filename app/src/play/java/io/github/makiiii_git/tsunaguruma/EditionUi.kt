@@ -1,11 +1,14 @@
 package io.github.makiiii_git.tsunaguruma
 
 import android.app.AlertDialog
+import android.content.Intent
 import android.graphics.Typeface
+import android.net.Uri
 import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.Switch
 import android.widget.TextView
 
 /**
@@ -13,11 +16,16 @@ import android.widget.TextView
  *
  * GitHub 版にあって、ここに無いもの:
  *   - アップデートの確認: Play 以外からの更新は禁止されている（更新は Play に任せる）
- *   - ユーザー補助の自動 ON/OFF: [OnDemandA11y] を参照
+ *   - ユーザー補助の自動 ON/OFF を PC から許可する案内: 代わりに、上級者向けの設定から Shizuku で許可する（[ShizukuGrant]）
  *   - 「制限付き設定を許可」の案内: Play から入れたアプリには要らない
  */
 class EditionUi(private val activity: MainActivity) {
 
+    private val prefs = Prefs(activity)
+    private lateinit var a11yNote: TextView
+    private lateinit var onDemandSwitch: Switch
+    private lateinit var onDemandText: TextView
+    private lateinit var shizukuButton: Button
     private lateinit var premiumText: TextView
     private lateinit var buyButton: Button
     private lateinit var restoreButton: Button
@@ -30,13 +38,14 @@ class EditionUi(private val activity: MainActivity) {
     val keepsA11yButton: Boolean get() = true
 
     fun addA11yNote(column: LinearLayout) {
-        column.addView(TextView(activity).apply {
+        a11yNote = TextView(activity).apply {
             text = "ユーザー補助が ON だと起動しないアプリがあります（PayPay や一部の銀行アプリなど）。" +
                 "そのときは、上のボタンからツナグルマのユーザー補助を OFF にしてください。" +
                 "OFF のあいだは自動で動かないので、使い終わったら ON に戻してください。"
             textSize = 13f
             setPadding(0, 0, 0, activity.dp(12))
-        })
+        }
+        column.addView(a11yNote)
     }
 
     fun showTutorialOnLaunch(root: FrameLayout) = tutorial.showOnLaunch(root)
@@ -44,8 +53,113 @@ class EditionUi(private val activity: MainActivity) {
     @Suppress("UNUSED_PARAMETER")
     fun addSideloadHelp(column: LinearLayout) = Unit
 
-    @Suppress("UNUSED_PARAMETER")
-    fun addOnDemand(column: LinearLayout) = Unit
+    // ---- 上級者向け: ユーザー補助を必要なときだけ ON -----------------------------------
+
+    fun addOnDemand(column: LinearLayout) {
+        column.addView(TextView(activity).apply {
+            text = "上級者向け"
+            textSize = 16f
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, activity.dp(8), 0, activity.dp(4))
+        })
+        onDemandSwitch = Switch(activity).apply {
+            text = "ユーザー補助を必要なときだけ ON にする"
+            textSize = 16f
+            setOnCheckedChangeListener { _, checked -> onOnDemandChanged(checked) }
+        }
+        column.addView(onDemandSwitch)
+        onDemandText = TextView(activity).apply { textSize = 13f }
+        column.addView(onDemandText)
+        shizukuButton = activity.button("Shizuku で設定する") { showShizuku() }
+        column.addView(shizukuButton)
+    }
+
+    private fun refreshOnDemand() {
+        val canControl = OnDemandA11y.canControl(activity)
+        val active = OnDemandA11y.isActive(activity)
+        a11yNote.visibility = if (active) View.GONE else View.VISIBLE
+        onDemandSwitch.visibility = if (canControl) View.VISIBLE else View.GONE
+        shizukuButton.visibility = if (canControl) View.GONE else View.VISIBLE
+        onDemandSwitch.isChecked = active
+        onDemandText.text = when {
+            !canControl ->
+                "普段はユーザー補助を OFF にしておき、テザリングを操作する数秒だけ自動で ON にできます。" +
+                    "PayPay などと一緒に使いやすくなります。別のアプリ「Shizuku」が必要です。"
+            active -> "普段はユーザー補助を OFF にしておき、テザリングを操作する数秒だけ ON にします。"
+            else -> "OFF のあいだは、ユーザー補助を常に ON にしておきます。"
+        } + if (active && prefs.carAddress != null && prefs.associationId < 0) {
+            "\n⚠️ 車が Bluetooth だけで登録されています。この方法では接続を検知できないので、車を登録し直してください。"
+        } else {
+            ""
+        }
+    }
+
+    private fun onOnDemandChanged(checked: Boolean) {
+        // refresh() で表示を合わせたときにも呼ばれるので、変わったときだけ動かす
+        if (!OnDemandA11y.canControl(activity) || checked == prefs.onDemandA11y) return
+        prefs.onDemandA11y = checked
+        if (checked) Coordinator.releaseIfIdle(activity) else if (A11yConsent.isGiven(activity)) OnDemandA11y.enable(activity)
+        activity.refresh()
+    }
+
+    private fun showShizuku() {
+        val state = ShizukuGrant.state(activity)
+        val dialog = AlertDialog.Builder(activity)
+            .setTitle("Shizuku で設定する（上級者向け）")
+            .setMessage(
+                "ツナグルマに、ユーザー補助の ON / OFF を切り替える許可（WRITE_SECURE_SETTINGS）を与えます。" +
+                    "切り替えるのは、ツナグルマのユーザー補助だけです。\n\n" +
+                    "■ 手順\n" +
+                    "1. 下の「Shizuku を入手」から、Google Play で Shizuku をインストールする\n" +
+                    "2. スマホの設定の「デバイス情報」で「ビルド番号」を 7 回押し、開発者向けオプションを使えるようにする\n" +
+                    "3. Wi-Fi につなぎ、開発者向けオプションの「ワイヤレス デバッグ」を ON にする\n" +
+                    "4. Shizuku を開いて「ペアリング」を押し、「ワイヤレス デバッグ」の画面に出るペア設定コードを、Shizuku の通知に入力する\n" +
+                    "5. Shizuku に戻って「開始」を押す\n" +
+                    "6. この画面をもう一度開き、「自己責任で許可する」を押す\n" +
+                    "画面の言葉は、機種や Shizuku の版で違うことがあります。詳しくは「公式の説明」をご覧ください。\n\n" +
+                    "許可するのは 1 回だけです。済んだら、Shizuku とワイヤレス デバッグは OFF にできます。\n\n" +
+                    "■ ご注意\n" +
+                    "・Shizuku は、ツナグルマとは関係のない別の開発者のアプリです。\n" +
+                    "・開発者向けオプションが ON だと動かないアプリもあります。\n" +
+                    "・Shizuku の導入と設定は、ご自身の責任で行ってください。機種によっては使えません。不具合が起きても、開発者は責任を負えません。\n" +
+                    "・分からないときは、設定しなくてもツナグルマは使えます。\n\n" +
+                    "いまの状態: " + when (state) {
+                        ShizukuGrant.State.NOT_INSTALLED -> "Shizuku が入っていません"
+                        ShizukuGrant.State.NOT_RUNNING -> "Shizuku が起動していません"
+                        ShizukuGrant.State.READY -> "Shizuku が動いています"
+                    },
+            )
+            .setNegativeButton("閉じる", null)
+            .setNeutralButton("公式の説明") { _, _ -> open("https://shizuku.rikka.app/guide/setup/") }
+        when (state) {
+            ShizukuGrant.State.NOT_INSTALLED -> dialog.setPositiveButton("Shizuku を入手") { _, _ ->
+                open("https://play.google.com/store/apps/details?id=${ShizukuGrant.PACKAGE}")
+            }
+            ShizukuGrant.State.NOT_RUNNING -> dialog.setPositiveButton("Shizuku を開く") { _, _ ->
+                activity.packageManager.getLaunchIntentForPackage(ShizukuGrant.PACKAGE)?.let(activity::startActivity)
+            }
+            ShizukuGrant.State.READY -> dialog.setPositiveButton("自己責任で許可する") { _, _ -> grantWithShizuku() }
+        }
+        dialog.show()
+    }
+
+    private fun grantWithShizuku() = ShizukuGrant.grant(activity) { result ->
+        when (result) {
+            ShizukuGrant.Result.GRANTED -> {
+                prefs.onDemandA11y = true
+                Coordinator.releaseIfIdle(activity)
+                activity.toast("設定できました。ユーザー補助は、必要なときだけ ON になります")
+            }
+            ShizukuGrant.Result.DENIED -> activity.toast("Shizuku で許可されませんでした。Shizuku の「承認済みアプリ」を確かめてください")
+            ShizukuGrant.Result.FAILED -> activity.toast("設定できませんでした。Shizuku が動いているか確かめてください")
+        }
+        refreshIfAlive()
+    }
+
+    private fun open(url: String) {
+        runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            .onFailure { activity.toast("ページを開けませんでした") }
+    }
 
     @Suppress("UNUSED_PARAMETER")
     fun addUpdate(column: LinearLayout) = Unit
@@ -76,6 +190,7 @@ class EditionUi(private val activity: MainActivity) {
     }
 
     fun refresh() {
+        refreshOnDemand()
         val purchased = License.isPurchased(activity)
         val left = License.remaining(activity)
         premiumText.text = when {

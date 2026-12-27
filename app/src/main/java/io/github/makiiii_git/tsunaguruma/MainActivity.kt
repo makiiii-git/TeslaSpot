@@ -18,10 +18,13 @@ import android.content.Intent
 import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.database.ContentObserver
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.text.InputType
 import android.view.View
@@ -102,6 +105,22 @@ class MainActivity : Activity() {
         Coordinator.releaseIfIdle(this)
         refresh()
         edition.onResume()
+        contentResolver.registerContentObserver(
+            Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, a11yObserver,
+        )
+    }
+
+    override fun onPause() {
+        contentResolver.unregisterContentObserver(a11yObserver)
+        super.onPause()
+    }
+
+    /** 画面を開いているあいだにユーザー補助が切り替わったら、表示を合わせる。 */
+    private val a11yObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            // サービスが終わるのを少し待つ
+            window.decorView.postDelayed({ if (!isDestroyed) refresh() }, 500)
+        }
     }
 
     private fun handleIntent(intent: Intent?) {
@@ -230,10 +249,10 @@ class MainActivity : Activity() {
 
         status.text = buildString {
             appendLine("${mark(registered)} 車: ${if (registered) car ?: "登録済み" else "未登録"}")
-            if (onDemand) {
-                appendLine("✅ ユーザー補助: 必要なときだけ ON（いまは ${if (a11y) "ON" else "OFF"}）")
-            } else if (!consent) {
+            if (!consent) {
                 appendLine("⚠️ ユーザー補助: 説明を読んで同意すると使えます")
+            } else if (onDemand) {
+                appendLine("✅ ユーザー補助: 必要なときだけ ON（いまは ${if (a11y) "ON" else "OFF"}）")
             } else {
                 appendLine("${mark(a11y)} ユーザー補助: ${if (a11y) "ON" else "OFF"}")
             }
@@ -261,7 +280,7 @@ class MainActivity : Activity() {
         carButton.text = if (registered) "車の登録を解除する" else "1. 車を登録する（Bluetooth）"
         val a11yDone = consent && (a11y || onDemand)
         a11yButton.text = if (a11yDone) "ユーザー補助の設定を開く（ON / OFF）" else "2. ユーザー補助を ON にする"
-        a11yButton.visibility = if (a11yDone && !edition.keepsA11yButton) View.GONE else View.VISIBLE
+        a11yButton.visibility = if (a11yDone && (onDemand || !edition.keepsA11yButton)) View.GONE else View.VISIBLE
         notifyButton.visibility = if (notify) View.GONE else View.VISIBLE
         enabledSwitch.isChecked = prefs.enabled
         offDelayButton.text = "車から切断した後の OFF: ${Prefs.describeOffDelay(prefs.turnOffDelayMin)}"
@@ -446,7 +465,7 @@ class MainActivity : Activity() {
                 prefs.a11yConsent = true
                 prefs.log("ユーザー補助の使用に同意しました")
                 refresh()
-                if (openSettings && !isAccessibilityEnabled()) openAccessibilitySettings()
+                if (openSettings && !isAccessibilityEnabled() && !OnDemandA11y.isActive(this)) openAccessibilitySettings()
             }
             .setNegativeButton("同意しない") { _, _ ->
                 prefs.a11yConsent = false

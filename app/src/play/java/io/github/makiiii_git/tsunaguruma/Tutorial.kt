@@ -216,13 +216,14 @@ class Tutorial(private val activity: MainActivity) {
 
     private fun accessibility(): Boolean {
         val consent = A11yConsent.isGiven(activity)
-        val enabled = activity.isAccessibilityEnabled()
+        // 上級者向けの設定で「必要なときだけ ON」にしていれば、普段は OFF でよい
+        val enabled = activity.isAccessibilityEnabled() || OnDemandA11y.isActive(activity)
         picture(R.drawable.tutorial_switch)
         title("ユーザー補助を ON にする")
         text("Android では、アプリがテザリングを直接 ON にできません。そのため、ユーザー補助を使って、設定画面のスイッチを代わりに押します。")
         text("ON にするのは最初の 1 回だけです。そのままにしておけば、車とつながるたびに自動で動きます。")
         if (consent && enabled) {
-            status("ON になっています")
+            status(if (OnDemandA11y.isActive(activity)) "必要なときだけ ON になります" else "ON になっています")
             subAction("ユーザー補助の設定を開く") { activity.onA11yButton() }
         } else {
             steps(
@@ -265,7 +266,8 @@ class Tutorial(private val activity: MainActivity) {
     }
 
     private fun done() {
-        val a11y = A11yConsent.isGiven(activity) && activity.isAccessibilityEnabled()
+        val a11y = A11yConsent.isGiven(activity) &&
+            (activity.isAccessibilityEnabled() || OnDemandA11y.isActive(activity))
         val missing = buildList {
             if (prefs.carAddress == null) add("車の登録")
             if (!a11y) add("ユーザー補助")

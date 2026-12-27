@@ -51,7 +51,7 @@ android {
      *   github: TeslaSpot。無料。アップデートの確認と、ユーザー補助を必要なときだけ ON にする機能
      *           （PayPay 対策）がある。いまの設計のまま、不具合の修正だけを行う
      *   play:   ツナグルマ。無料で 5 回つながった後は、買い切りのプレミアムが要る（License）。
-     *           上の 2 つの機能は無い（Play のポリシーに触れるおそれがあるため）。ユーザー補助の説明と同意が要る
+     *           アップデートの確認は無い（Play のポリシーで禁止）。必要なときだけ ON は、上級者向けに Shizuku で許可する。ユーザー補助の説明と同意が要る
      *
      * applicationId を分けているのは、GitHub 版が Play の自動更新で Play 版に
      * 置き換わらないようにするため。
@@ -111,6 +111,8 @@ android {
 
 dependencies {
     "playImplementation"("com.android.billingclient:billing:8.3.0")
+    "playImplementation"("dev.rikka.shizuku:api:13.1.5")
+    "playImplementation"("dev.rikka.shizuku:provider:13.1.5")
     testImplementation("junit:junit:4.13.2")
 }
 

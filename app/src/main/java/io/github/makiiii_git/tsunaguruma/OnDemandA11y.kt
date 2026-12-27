@@ -13,14 +13,15 @@ import android.provider.Settings
  * そこで普段は OFF にしておき、アクセス ポイントを操作する数秒だけ ON にする。
  *
  * ユーザー補助の ON/OFF を書き換えるには WRITE_SECURE_SETTINGS が要る。
- * これは普通のアプリには許可されないので、PC から 1 回だけ adb で許可してもらう:
- *   adb shell pm grant io.github.makiiii_git.teslaspot android.permission.WRITE_SECURE_SETTINGS
+ * これは普通のアプリには許可されないので、1 回だけ、利用者に許可してもらう。
+ *   GitHub 版: PC から adb shell pm grant io.github.makiiii_git.teslaspot android.permission.WRITE_SECURE_SETTINGS
+ *   Play 版:   上級者向けの設定から Shizuku で（src/play の ShizukuGrant）
  */
 object OnDemandA11y {
 
-    private const val PERMISSION = "android.permission.WRITE_SECURE_SETTINGS"
+    const val PERMISSION = "android.permission.WRITE_SECURE_SETTINGS"
 
-    /** adb で許可されているか。 */
+    /** 許可されているか。 */
     fun canControl(context: Context): Boolean =
         context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
 

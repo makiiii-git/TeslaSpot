@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  GitHub 版だけの許可（INTERNET・WRITE_SECURE_SETTINGS）は src/github にある。
+  配布先ごとの許可（INTERNET・WRITE_SECURE_SETTINGS）は src/github と src/play にある。
   サービス 2 つとランチャーの入口も、名前が配布先ごとに違うので src/github と src/play にある。
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">

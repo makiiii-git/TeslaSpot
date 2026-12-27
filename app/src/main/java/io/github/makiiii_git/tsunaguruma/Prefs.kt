@@ -46,7 +46,7 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("turn_off_scheduled", v).apply()
 
     /**
-     * ユーザー補助を必要なときだけ ON にするか（adb で許可したときだけ効く）。
+     * ユーザー補助を必要なときだけ ON にするか（adb や Shizuku で許可したときだけ効く）。
      * 許可すればそのまま使えるように、初期値は ON。
      */
     var onDemandA11y: Boolean
