@@ -113,6 +113,11 @@ dependencies {
     "playImplementation"("com.android.billingclient:billing:8.3.0")
     "playImplementation"("dev.rikka.shizuku:api:13.1.5")
     "playImplementation"("dev.rikka.shizuku:provider:13.1.5")
+    constraints {
+        "playImplementation"("androidx.fragment:fragment:1.8.9") {
+            because("課金ライブラリが連れてくる 1.1.0 は古いと、Play Console が通知するため")
+        }
+    }
     testImplementation("junit:junit:4.13.2")
 }
 
